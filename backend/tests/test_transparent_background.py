@@ -68,6 +68,32 @@ def capture_template(params, background_image=None):
 
 
 class TransparentBackgroundTest(unittest.TestCase):
+    def test_uploaded_background_render_uses_uploaded_size_without_explicit_dimensions(self):
+        params = build_params(
+            text="AB",
+            width=None,
+            height=None,
+            font_option="青叶手写体.ttf",
+            full_preview="false",
+        )
+        source = Image.new("RGB", (800, 1000), "white")
+        image_data = io.BytesIO()
+        source.save(image_data, format="PNG")
+
+        with patch("app.psutil.cpu_percent", return_value=0):
+            response = asyncio.run(
+                generate_handwriting_impl(
+                    "http://localhost/",
+                    params,
+                    background_image=image_data.getvalue(),
+                    font_file=None,
+                )
+            )
+
+        self.assertEqual(response.status_code, 200)
+        rendered = Image.open(io.BytesIO(response.body))
+        self.assertEqual(rendered.size, (800, 1000))
+
     def test_uploaded_background_keeps_its_size_without_explicit_dimensions(self):
         params = build_params(width=None, height=None)
         source = Image.new("RGB", (800, 1000), "white")
